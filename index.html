@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><title>Film-Lotterie</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui;background:radial-gradient(circle at top,#252525,#080808 60%);color:#f5f5f5;display:grid;place-items:center;padding:20px}
+.card{width:min(760px,100%);background:#111e;border:1px solid #333;border-radius:24px;padding:28px}
+h1{font-size:clamp(30px,6vw,48px);margin:0 0 8px}.sub{color:#aaa}
+.screen{min-height:170px;border:1px solid #444;border-radius:18px;display:grid;place-items:center;text-align:center;padding:24px;margin:22px 0;background:#151515}
+#pick{font-size:clamp(28px,7vw,58px);font-weight:800;line-height:1.05}
+button{border:0;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:700;cursor:pointer}
+.primary{width:100%;font-size:21px;background:#f4f4f4;color:#111}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.secondary{background:#292929;color:#eee;border:1px solid #444}
+.meta,#history{color:#999;font-size:14px;margin-top:14px}details{margin-top:18px;border-top:1px solid #333;padding-top:14px}
+ol{columns:2;color:#bbb}@media(max-width:560px){.actions{grid-template-columns:1fr}ol{columns:1}}
+</style></head>
+<body><main class="card">
+<h1>🎬 Film-Lotterie</h1><p class="sub">Ein Klick. Ein Los. Keine lange Filmsuche.</p>
+<section class="screen"><div id="pick">Bereit für den Filmabend?</div></section>
+<button class="primary" id="draw">🎟️ Film ziehen</button>
+<div class="actions"><button class="secondary" id="remove" disabled>Film vorerst rausnehmen</button><button class="secondary" id="reset">Alle Lose zurücksetzen</button></div>
+<div class="meta" id="count"></div><div id="history"></div>
+<details><summary>Filmliste anzeigen</summary><ol id="list"></ol></details>
+<script>
+const original=["Harry Potter", "Marvel", "James Bond", "Der Graf von Monte Christo", "Fifty Shades", "3D Film", "Dark Knight", "Superman Justice League", "Dune", "Mission Impossible", "Astronaut", "Michael", "Downton Abbey", "Medicus", "Green Mile", "Robin Hood", "Running Man", "All das ungesagte zwischen uns", "Caught Stealing", "Serie", "Titanic", "To the Moon", "F1", "Drachenzähmen", "Until Dawn", "The Amateur", "Blood and Sinners", "Spiderman", "Mickey 17", "Herr der Ringe", "Juror", "Mufasa", "Konklave", "Inception", "Kraven the Hunter", "Snowden", "Venom", "They See you", "Killer Romance", "Dan Brown", "Twister", "Snowpiercer", "Bikeriders", "Airforce One", "Bad Boys", "Artur der Große", "Imaginäre Freunde", "The Creator", "Falls Guy", "Million Minuten", "Top Gun", "Godzilla", "Jurassic World", "Jason Statham", "Wo die Lüge hinfällt", "Chris Evans", "Hercule Poirot", "Aquamann", "Napoleon", "Dunkelste stunde", "Christopher Nolan", "Oppenheimer", "Bullet Train", "Gran turismo", "Indiana Jones", "Empire of Lights", "Sean Connery", "Popes Exorzist", "Russel Crowe", "Bob der Streuner", "Creed", "Otto", "Uncharted", "Meine Stunden mit Leo"];
+let pool=JSON.parse(localStorage.getItem('film_pool')||'null')||[...original];
+let history=JSON.parse(localStorage.getItem('film_history')||'[]'); let current=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('film_pool',JSON.stringify(pool));localStorage.setItem('film_history',JSON.stringify(history));}
+function render(){$('count').textContent=`${pool.length} von ${original.length} Losen aktiv · offline nutzbar`; $('list').innerHTML=original.map(x=>`<li>${x}</li>`).join(''); $('history').textContent=history.length?'Letzte Ziehungen: '+history.slice(-5).reverse().join(' · '):'';}
+function rnd(){return pool[Math.floor(Math.random()*pool.length)]}
+$('draw').onclick=()=>{if(!pool.length){$('pick').textContent='Alle Lose sind raus – bitte zurücksetzen.';return;}$('draw').disabled=true;$('remove').disabled=true;let n=0;let t=setInterval(()=>{$('pick').textContent=rnd();if(++n>=18){clearInterval(t);current=rnd();$('pick').textContent=current;history.push(current);save();render();$('draw').disabled=false;$('remove').disabled=false;}},70)};
+$('remove').onclick=()=>{if(!current)return;pool=pool.filter(x=>x!==current);$('pick').textContent=`„${current}“ ist vorerst raus. Zieh neu!`;current=null;$('remove').disabled=true;save();render();};
+$('reset').onclick=()=>{pool=[...original];history=[];current=null;$('pick').textContent='Bereit für den Filmabend?';$('remove').disabled=true;save();render();};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');render();
+</script></main></body></html>
